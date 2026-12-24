@@ -12,7 +12,8 @@ A landing page for a fictional shipyard that builds motor yachts to order. Visit
 - The yacht comes apart into decks, cabins, engines, frames and hull. Each layer has a short explanation.
 - In the configurator you choose the hull colour, deck wood and time of day. The choice goes into the meeting form.
 - A walk leads from the stern to the bridge, and you can drag to look around.
-- With reduced motion or on weak devices, still images replace the 3D scenes.
+- Phones get ready-made frames instead of 3D, so the page stays light. The configurator still shows every combination, and a button there loads the 3D yacht.
+- The same frames are used with reduced motion and on weak devices.
 
 | Layers | Configurator |
 |---|---|

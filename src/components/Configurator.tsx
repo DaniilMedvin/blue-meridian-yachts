@@ -1,6 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { hulls, times, woods, type Choice } from '../data/options.ts'
-import { canRender3d } from '../utils/canRender3d.ts'
+import { hulls, initialChoice, times, woods, type Choice } from '../data/options.ts'
+import { canRender3d, starts3d } from '../utils/canRender3d.ts'
 import { useScrollScene } from '../utils/useScrollScene.ts'
 import Fallback from './Fallback.tsx'
 
@@ -14,15 +14,25 @@ const groups = [
 
 export default function Configurator({ choice, onChange }: { choice: Choice; onChange: (c: Choice) => void }) {
   const { section, visible, near } = useScrollScene<HTMLElement>()
-  const [live] = useState(canRender3d)
+  // offer — 3D не запущено, но его можно включить кнопкой
+  const [mode, setMode] = useState<'stills' | 'offer' | 'live' | 'failed'>(() => (starts3d() ? 'live' : canRender3d() ? 'offer' : 'stills'))
+  const [asked, setAsked] = useState(false)
   const [ready, setReady] = useState(false)
+  const live = mode === 'live'
+  // Если 3D запустилось само, кадр нужен только до его готовности
+  const shown = live && !asked ? initialChoice : choice
 
   return (
     <section id="config" ref={section} className="config">
       <div className="config-view">
-        <img className="poster" src="./img/config.webp" alt="Meridian 42 днём, вид с носа" loading="lazy" />
+        <img
+          className="poster"
+          src={`./img/config/${shown.hull.id}-${shown.wood.id}-${shown.time.id}.webp`}
+          alt={`Meridian 42, вид с носа. Корпус: ${shown.hull.name}, палуба: ${shown.wood.name}, время суток: ${shown.time.name}`}
+          loading="lazy"
+        />
         {live && near && (
-          <Fallback>
+          <Fallback onFail={() => setMode('failed')}>
             <Suspense fallback={null}>
               <div className={ready ? 'canvas on' : 'canvas'} aria-hidden="true">
                 <Studio choice={choice} active={visible} onReady={() => setReady(true)} />
@@ -32,9 +42,13 @@ export default function Configurator({ choice, onChange }: { choice: Choice; onC
         )}
         <div className="config-title">
           <h2>Выберите цвет, дерево и свет</h2>
-          {live && <p>Яхту можно повернуть: потяните её вбок.</p>}
+          {live && ready && <p>Яхту можно повернуть: потяните её вбок.</p>}
         </div>
-        <a className="btn" href="#meeting">Обсудить этот вариант</a>
+        {mode === 'offer' && <button type="button" className="to3d" onClick={() => { setAsked(true); setMode('live') }}>Посмотреть в 3D</button>}
+        <p className="to3d-status" role="status">
+          {asked && live && !ready && 'Загружаем 3D…'}
+          {asked && mode === 'failed' && '3D не загрузилось, показываем готовые кадры.'}
+        </p>
       </div>
       <div className="config-bar">
         {groups.map((g) => (
@@ -49,6 +63,7 @@ export default function Configurator({ choice, onChange }: { choice: Choice; onC
             ))}
           </fieldset>
         ))}
+        <a className="btn" href="#meeting">Обсудить этот вариант</a>
       </div>
     </section>
   )
